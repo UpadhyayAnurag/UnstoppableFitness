@@ -1,0 +1,32 @@
+package com.unstoppable.fitness.admin.model.dto;
+
+import com.unstoppable.fitness.admin.model.User;
+import com.unstoppable.fitness.admin.model.enums.Role;
+
+import java.util.UUID;
+
+/** Safe user representation for UI/API responses (never exposes password). */
+public record UserSummary(
+        UUID id,
+        String email,
+        String firstName,
+        String lastName,
+        String phone,
+        Role role,
+        boolean enabled,
+        long createdAt) {
+
+    public static UserSummary from(User u) {
+        boolean isEnabled = (u.getRole() == Role.SUPER_ADMIN)
+                || Boolean.TRUE.equals(u.getIsEnabled());
+        return new UserSummary(
+                u.getId(),
+                u.getEmail(),
+                u.getFirstName(),
+                u.getLastName(),
+                u.getPhone(),
+                u.getRole(),
+                isEnabled,
+                u.getCreatedAt());
+    }
+}
