@@ -1,5 +1,6 @@
 package com.unstoppable.fitness.admin.config;
 
+import com.unstoppable.fitness.admin.model.UserPrincipal;
 import com.unstoppable.fitness.admin.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -27,8 +28,8 @@ public class JwtFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
 
         String path = request.getRequestURI();
-        if(path.contains("/login") || path.contains("/register")){
-            filterChain.doFilter(request,response);
+        if (path.contains("/login") || path.contains("/register") || path.contains("/forgot-password")) {
+            filterChain.doFilter(request, response);
             return;
         }
 
@@ -48,6 +49,16 @@ public class JwtFilter extends OncePerRequestFilter {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
                 if (jwtService.validate(token, userDetails)) {
+                    if (userDetails instanceof UserPrincipal principal
+                            && principal.mustChangePassword()
+                            && !path.endsWith("/auth/change-password")) {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json");
+                        response.getWriter().write(
+                                "{\"message\":\"Password change required before accessing this resource\"}"
+                        );
+                        return;
+                    }
                     UsernamePasswordAuthenticationToken authentication = new
                             UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

@@ -2,10 +2,15 @@ package com.unstoppable.fitness.admin.controller;
 
 import com.unstoppable.fitness.admin.model.User;
 import com.unstoppable.fitness.admin.model.dto.AuthResponse;
+import com.unstoppable.fitness.admin.model.dto.PasswordDtos.ChangePasswordRequest;
+import com.unstoppable.fitness.admin.model.dto.PasswordDtos.ForgotPasswordRequest;
+import com.unstoppable.fitness.admin.model.dto.PasswordDtos.ForgotPasswordResponse;
 import com.unstoppable.fitness.admin.model.dto.UserSummary;
-
+import com.unstoppable.fitness.admin.service.CurrentUserProvider;
 import com.unstoppable.fitness.admin.service.JwtService;
+import com.unstoppable.fitness.admin.service.PasswordService;
 import com.unstoppable.fitness.admin.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +31,8 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final UserService userService;
+    private final PasswordService passwordService;
+    private final CurrentUserProvider currentUserProvider;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register() {
@@ -58,5 +65,16 @@ public class AuthController {
             ));
         }
         return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ForgotPasswordResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
+        return ResponseEntity.ok(passwordService.requestReset(req));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<UserSummary> changePassword(@Valid @RequestBody ChangePasswordRequest req) {
+        User current = currentUserProvider.currentUser();
+        return ResponseEntity.ok(passwordService.changeOwnPassword(current, req));
     }
 }

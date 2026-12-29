@@ -48,6 +48,19 @@ export function createApi({ token, onUnauthorized }) {
     enableUser(userId) {
       return http(`/users/${userId}/enable`, opts('PATCH'));
     },
+    listPasswordResetRequests(status) {
+      const q = status ? `?status=${encodeURIComponent(status)}` : '';
+      return http(`/users/password-reset-requests${q}`, opts());
+    },
+    resolvePasswordResetRequest(requestId, temporaryPassword) {
+      return http(`/users/password-reset-requests/${requestId}/reset`, opts('POST', { temporaryPassword }));
+    },
+    rejectPasswordResetRequest(requestId) {
+      return http(`/users/password-reset-requests/${requestId}/reject`, opts('POST'));
+    },
+    resetUserPassword(userId, temporaryPassword) {
+      return http(`/users/${userId}/reset-password`, opts('POST', { temporaryPassword }));
+    },
     listPlans() {
       return http('/plans', opts());
     },
@@ -120,6 +133,22 @@ export async function login(email, password) {
   }
 
   return { token: res.token, user: res.user, expiresAt };
+}
+
+export async function forgotPassword(email, reason) {
+  return http('/auth/forgot-password', {
+    method: 'POST',
+    body: { email, reason: reason || null },
+  });
+}
+
+export async function changePassword({ token, currentPassword, newPassword, onUnauthorized }) {
+  return http('/auth/change-password', {
+    token,
+    method: 'POST',
+    body: { currentPassword, newPassword },
+    onUnauthorized,
+  });
 }
 
 export const formatMoney = (val) =>

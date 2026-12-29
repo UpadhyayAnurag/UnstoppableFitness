@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createApi, formatMoney } from './services/api';
 import { LoginPage } from './components/LoginPage';
+import { ChangePasswordScreen } from './components/ChangePasswordScreen';
 import { DashboardShell } from './components/DashboardShell';
 import { ClientRestrictedView, RoleOverview } from './components/RoleDashboards';
 import { PlansSection } from './components/PlansSection';
 import { SubscriptionsSection } from './components/SubscriptionsSection';
 import { ClientsSection } from './components/ClientsSection';
+import { PasswordResetsSection } from './components/PasswordResetsSection';
 import { PaymentsSection } from './components/PaymentsSection';
 import { Drawer, Modal } from './components/Modal';
 import { ToastStack } from './components/Toast';
@@ -67,6 +69,7 @@ export function App() {
   const [users, setUsers] = useState([]);
   const [expirable, setExpirable] = useState([]);
   const [paused, setPaused] = useState([]);
+  const [passwordResets, setPasswordResets] = useState([]);
   const [latePayments, setLatePayments] = useState([]);
   const [fromDate, setFromDate] = useState(daysAgoISO(120));
   const [toDate, setToDate] = useState(todayISO());
@@ -81,6 +84,8 @@ export function App() {
   const [createUserOpen, setCreateUserOpen] = useState(false);
   const [disableTarget, setDisableTarget] = useState(null);
   const [enableTarget, setEnableTarget] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null); // { mode: 'request' | 'user', id, name, email, role }
+  const [tempPassword, setTempPassword] = useState('');
   const [historyClient, setHistoryClient] = useState(null);
   const [historyData, setHistoryData] = useState({ subs: [], payments: [], loading: false });
 
@@ -138,12 +143,13 @@ export function App() {
     setUsers([]);
     setExpirable([]);
     setPaused([]);
+    setPasswordResets([]);
     setLatePayments([]);
     if (reason) pushToast('info', reason);
   }, [pushToast]);
 
   const api = useMemo(() => {
-    if (!session || session.user.role === 'CLIENT') return null;
+    if (!session || session.user.mustChangePassword || session.user.role === 'CLIENT') return null;
     return createApi({
       token: session.token,
       onUnauthorized: () => handleLogout('Session expired — please sign in again.'),
@@ -154,18 +160,23 @@ export function App() {
     if (!api) return;
     setRefreshing(true);
     try {
-      const [p, u, ex, ps, late] = await Promise.all([
+      const promises = [
         api.listPlans(),
         api.listUsers(session.user.role === 'OPS' ? 'CLIENT' : undefined),
         api.listExpirable(),
         api.listPaused(),
         api.latePayments(customFrom, customTo),
-      ]);
+      ];
+      if (session.user.role === 'SUPER_ADMIN') {
+        promises.push(api.listPasswordResetRequests());
+      }
+      const [p, u, ex, ps, late, resets] = await Promise.all(promises);
       setPlans(p || []);
       setUsers(u || []);
       setExpirable(ex || []);
       setPaused(ps || []);
       setLatePayments(late || []);
+      setPasswordResets(resets || []);
     } catch (err) {
       pushToast('error', err.message || 'Failed to load dashboard data');
     } finally {
@@ -178,6 +189,10 @@ export function App() {
   }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clients = useMemo(() => users.filter((u) => u.role === 'CLIENT'), [users]);
+  const pendingResetCount = useMemo(
+    () => passwordResets.filter((r) => r.status === 'PENDING').length,
+    [passwordResets],
+  );
   const canManagePlans = session?.user.role === 'SUPER_ADMIN' || session?.user.role === 'ADMIN';
 
   const openHistory = async (client) => {
@@ -428,6 +443,49 @@ export function App() {
     }
   };
 
+  const generateTempPassword = () => {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    const value = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+    setTempPassword(value);
+  };
+
+  const handleConfirmResetPassword = async (e) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    if (tempPassword.length < 8) {
+      pushToast('error', 'Temporary password must be at least 8 characters.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      if (resetTarget.mode === 'request') {
+        await api.resolvePasswordResetRequest(resetTarget.id, tempPassword);
+      } else {
+        await api.resetUserPassword(resetTarget.id, tempPassword);
+      }
+      pushToast('success', `Password reset for ${resetTarget.name}. They must set a new password on next login.`);
+      setResetTarget(null);
+      setTempPassword('');
+      await loadAll();
+    } catch (err) {
+      pushToast('error', err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRejectResetRequest = async (req) => {
+    try {
+      await api.rejectPasswordResetRequest(req.id);
+      pushToast('info', `Rejected reset request for ${req.userName}`);
+      await loadAll();
+    } catch (err) {
+      pushToast('error', err.message);
+    }
+  };
+
   const handleDateRange = (newFrom, newTo) => {
     setFromDate(newFrom);
     setToDate(newTo);
@@ -442,6 +500,21 @@ export function App() {
             setSession(s);
             setActiveTab('overview');
           }}
+          onToast={pushToast}
+        />
+        <ToastStack toasts={toasts} />
+      </>
+    );
+  }
+
+  if (session.user.mustChangePassword) {
+    return (
+      <>
+        <ChangePasswordScreen
+          session={session}
+          onPasswordChanged={(updatedUser) => setSession((prev) => (prev ? { ...prev, user: updatedUser } : prev))}
+          onLogout={() => handleLogout('Signed out')}
+          onUnauthorized={() => handleLogout('Session expired — please sign in again.')}
           onToast={pushToast}
         />
         <ToastStack toasts={toasts} />
@@ -466,6 +539,7 @@ export function App() {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         expirableCount={expirable.length}
+        pendingResetCount={pendingResetCount}
         onRefresh={() => loadAll()}
         refreshing={refreshing}
         onLogout={() => handleLogout('Signed out successfully')}
@@ -538,6 +612,32 @@ export function App() {
                 onQuickPause={(id) => openPauseModal({ clientId: id })}
                 onRequestDisable={setDisableTarget}
                 onRequestEnable={setEnableTarget}
+                onRequestResetPassword={(u) => {
+                  setResetTarget({
+                    mode: 'user',
+                    id: u.id,
+                    name: `${u.firstName} ${u.lastName}`,
+                    email: u.email,
+                    role: u.role,
+                  });
+                  setTempPassword('');
+                }}
+              />
+            )}
+            {activeTab === 'password-resets' && session.user.role === 'SUPER_ADMIN' && (
+              <PasswordResetsSection
+                requests={passwordResets}
+                onOpenResolve={(r) => {
+                  setResetTarget({
+                    mode: 'request',
+                    id: r.id,
+                    name: r.userName,
+                    email: r.userEmail,
+                    role: r.userRole,
+                  });
+                  setTempPassword('');
+                }}
+                onReject={handleRejectResetRequest}
               />
             )}
             {activeTab === 'payments' && (
@@ -1149,6 +1249,98 @@ export function App() {
               <div className="mono" style={{ color: 'var(--ink-3)', marginTop: 4 }}>{enableTarget.id}</div>
             </div>
           </div>
+        )}
+      </Modal>
+
+      {/* Super Admin Reset Password Modal */}
+      <Modal
+        open={Boolean(resetTarget)}
+        onClose={() => {
+          setResetTarget(null);
+          setTempPassword('');
+        }}
+        title="Reset User Password"
+        subtitle="The user will be required to set a new password on their next login."
+        footer={
+          <>
+            <button
+              className="btn btn-secondary"
+              onClick={() => {
+                setResetTarget(null);
+                setTempPassword('');
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              className="btn btn-primary"
+              form="resetPasswordForm"
+              type="submit"
+              disabled={submitting || tempPassword.length < 8}
+            >
+              {submitting ? 'Resetting…' : 'Confirm Reset'}
+            </button>
+          </>
+        }
+      >
+        {resetTarget && (
+          <form id="resetPasswordForm" onSubmit={handleConfirmResetPassword}>
+            <div
+              style={{
+                padding: '11px 14px',
+                borderRadius: 12,
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--border)',
+                fontSize: 13,
+                marginBottom: 16,
+              }}
+            >
+              <div><strong>User:</strong> {resetTarget.name}</div>
+              <div><strong>Email:</strong> {resetTarget.email}</div>
+              <div><strong>Role:</strong> {resetTarget.role}</div>
+            </div>
+
+            <div className="field">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <label htmlFor="temp-password" style={{ marginBottom: 0 }}>Temporary Password (min 8 chars)</label>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ padding: '2px 8px', fontSize: 12 }}
+                  onClick={generateTempPassword}
+                >
+                  Generate
+                </button>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  id="temp-password"
+                  className="input mono"
+                  type="text"
+                  required
+                  minLength={8}
+                  placeholder="Enter or generate temporary password"
+                  value={tempPassword}
+                  onChange={(e) => setTempPassword(e.target.value)}
+                />
+                {tempPassword && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(tempPassword);
+                      pushToast('info', 'Temporary password copied to clipboard.');
+                    }}
+                  >
+                    Copy
+                  </button>
+                )}
+              </div>
+              <span className="cell-sub" style={{ marginTop: 6 }}>
+                Share this temporary password securely with the user. It will be required once before they set their own password.
+              </span>
+            </div>
+          </form>
         )}
       </Modal>
 

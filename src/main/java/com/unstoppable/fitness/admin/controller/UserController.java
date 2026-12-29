@@ -3,15 +3,19 @@ package com.unstoppable.fitness.admin.controller;
 import com.unstoppable.fitness.admin.exception._UnknownError;
 import com.unstoppable.fitness.admin.model.User;
 import com.unstoppable.fitness.admin.model.dto.ClientRegistrationRequest;
+import com.unstoppable.fitness.admin.model.dto.PasswordDtos.PasswordResetRequestResponse;
+import com.unstoppable.fitness.admin.model.dto.PasswordDtos.ResetPasswordRequest;
 import com.unstoppable.fitness.admin.model.dto.RegistrationResponse;
 import com.unstoppable.fitness.admin.model.dto.UserRegistrationRequest;
 import com.unstoppable.fitness.admin.model.dto.UserSummary;
+import com.unstoppable.fitness.admin.model.enums.PasswordResetStatus;
 import com.unstoppable.fitness.admin.model.enums.Role;
-
 import com.unstoppable.fitness.admin.repo.UserRepository;
 import com.unstoppable.fitness.admin.service.CurrentUserProvider;
+import com.unstoppable.fitness.admin.service.PasswordService;
 import com.unstoppable.fitness.admin.service.UserConstructorService;
 import com.unstoppable.fitness.admin.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,6 +34,7 @@ public class UserController {
     private final UserRepository userRepository;
     private final CurrentUserProvider currentUserProvider;
     private final UserService userService;
+    private final PasswordService passwordService;
 
     /**
      * List users for staff dashboards. OPS may list CLIENT users only.
@@ -112,5 +117,47 @@ public class UserController {
     public ResponseEntity<Void> enableUser(@PathVariable("userId") UUID userId) {
         userService.enableUser(userId);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Super Admin only - List forgot-password requests (pending first by default).
+     */
+    @GetMapping("/password-reset-requests")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public List<PasswordResetRequestResponse> listPasswordResetRequests(
+            @RequestParam(required = false) PasswordResetStatus status) {
+        return passwordService.listRequests(status);
+    }
+
+    /**
+     * Super Admin only - Reset password for a pending forgot-password request.
+     * Sets mustChangePassword = true so the user must set a new password on next login.
+     */
+    @PostMapping("/password-reset-requests/{requestId}/reset")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public PasswordResetRequestResponse resolvePasswordResetRequest(
+            @PathVariable UUID requestId,
+            @Valid @RequestBody ResetPasswordRequest req) {
+        return passwordService.resolveRequest(requestId, req.temporaryPassword(), currentUserProvider.currentUser());
+    }
+
+    /**
+     * Super Admin only - Reject a pending forgot-password request.
+     */
+    @PostMapping("/password-reset-requests/{requestId}/reject")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public PasswordResetRequestResponse rejectPasswordResetRequest(@PathVariable UUID requestId) {
+        return passwordService.rejectRequest(requestId, currentUserProvider.currentUser());
+    }
+
+    /**
+     * Super Admin only - Directly reset any user's password and require change on next login.
+     */
+    @PostMapping("/{userId}/reset-password")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public UserSummary resetUserPassword(
+            @PathVariable UUID userId,
+            @Valid @RequestBody ResetPasswordRequest req) {
+        return passwordService.resetUserPassword(userId, req.temporaryPassword(), currentUserProvider.currentUser());
     }
 }

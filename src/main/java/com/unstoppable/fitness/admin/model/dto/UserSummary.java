@@ -15,12 +15,14 @@ public record UserSummary(
         String phone,
         Role role,
         boolean enabled,
+        boolean mustChangePassword,
         String emergencyContact,
         long createdAt) {
 
     public static UserSummary from(User u) {
         boolean isEnabled = (u.getRole() == Role.SUPER_ADMIN)
                 || Boolean.TRUE.equals(u.getIsEnabled());
+        boolean mustChangePassword = Boolean.TRUE.equals(u.getMustChangePassword());
         return new UserSummary(
                 u.getId(),
                 u.getEmail(),
@@ -29,6 +31,7 @@ public record UserSummary(
                 u.getPhone(),
                 u.getRole(),
                 isEnabled,
+                mustChangePassword,
                 u.getClientProfile()==null ? null : u.getClientProfile().getEmergencyContact(),
                 u.getCreatedAt());
     }

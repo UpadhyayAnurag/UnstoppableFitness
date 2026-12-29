@@ -34,6 +34,7 @@ public class UserConstructorService {
                 .phone(user.getPhone())
                 .isAccountNonExpired(true)
                 .isEnabled(true)
+                .mustChangePassword(true)
                 .createdAt(System.currentTimeMillis())
                 .build();
         try{
@@ -55,6 +56,7 @@ public class UserConstructorService {
                 .phone(request.phone())
                 .isAccountNonExpired(true)
                 .isEnabled(true)
+                .mustChangePassword(true)
                 .createdAt(System.currentTimeMillis())
                 .build();
 
@@ -83,6 +85,7 @@ public class UserConstructorService {
                 .phone(request.phone())
                 .isAccountNonExpired(true)
                 .isEnabled(true)
+                .mustChangePassword(true)
                 .createdAt(System.currentTimeMillis())
                 .build();
         try{

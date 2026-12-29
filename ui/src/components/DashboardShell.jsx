@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import {
   Clock,
   CreditCard,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -20,6 +21,7 @@ const NAV_BY_ROLE = {
     { id: 'subscriptions', label: 'Subscriptions', icon: Repeat },
     { id: 'plans', label: 'Plans & Discounts', icon: Tag },
     { id: 'users', label: 'Users & Staff', icon: Users },
+    { id: 'password-resets', label: 'Password Resets', icon: KeyRound },
     { id: 'payments', label: 'Payments & Late', icon: CreditCard },
   ],
   ADMIN: [
@@ -55,6 +57,7 @@ export function DashboardShell({
   activeTab,
   onTabChange,
   expirableCount,
+  pendingResetCount = 0,
   onRefresh,
   refreshing,
   onLogout,
@@ -132,6 +135,9 @@ export function DashboardShell({
                 <span>{item.label}</span>
                 {item.id === 'subscriptions' && expirableCount > 0 && (
                   <span className="nav-badge">{expirableCount}</span>
+                )}
+                {item.id === 'password-resets' && pendingResetCount > 0 && (
+                  <span className="nav-badge">{pendingResetCount}</span>
                 )}
               </button>
             );

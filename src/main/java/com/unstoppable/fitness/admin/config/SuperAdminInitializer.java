@@ -44,6 +44,7 @@ public class SuperAdminInitializer implements ApplicationRunner {
                 .firstName("Super")
                 .lastName("Admin")
                 .role(Role.SUPER_ADMIN)
+                .mustChangePassword(false)
                 .build();
         userRepository.save(user);
     }

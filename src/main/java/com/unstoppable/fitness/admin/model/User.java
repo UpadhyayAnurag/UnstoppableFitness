@@ -33,6 +33,8 @@ public class User {
     private String phone;
     private Boolean isEnabled;
     private Boolean isAccountNonExpired;
+    @Column(name = "must_change_password")
+    private Boolean mustChangePassword;
     private long createdAt;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL,

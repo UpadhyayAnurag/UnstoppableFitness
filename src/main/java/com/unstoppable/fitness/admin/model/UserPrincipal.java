@@ -60,6 +60,10 @@ public class UserPrincipal implements UserDetails {
 
 
 
+    public boolean mustChangePassword() {
+        return Boolean.TRUE.equals(user.getMustChangePassword());
+    }
+
     /**
      * Admin and Super admin user cannot be expired -> Handling null pointer exception
      * by bypassing isEnabled & isAccountNotExpired check for Admin and Super Admin User

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Ban, CheckCircle2, History, PauseCircle, Plus, Repeat, Search, UserPlus, Users } from 'lucide-react';
+import { Ban, CheckCircle2, History, KeyRound, PauseCircle, Plus, Repeat, Search, UserPlus, Users } from 'lucide-react';
 import { roleMeta } from '../services/api';
 import { ClientDetailsModal } from './ClientDetailsModal';
 
@@ -15,6 +15,7 @@ export function ClientsSection({
   onQuickPause,
   onRequestDisable,
   onRequestEnable,
+  onRequestResetPassword,
 }) {
   const [roleFilter, setRoleFilter] = useState('CLIENT');
   const [query, setQuery] = useState('');
@@ -125,9 +126,16 @@ export function ClientsSection({
                         <span className={`badge ${meta.badge}`}>{meta.label}</span>
                       </td>
                       <td>
-                        <span className={`badge ${isEnabled ? 'badge-active' : 'badge-expired'}`}>
-                          {isEnabled ? 'Active' : 'Disabled'}
-                        </span>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                          <span className={`badge ${isEnabled ? 'badge-active' : 'badge-expired'}`}>
+                            {isEnabled ? 'Active' : 'Disabled'}
+                          </span>
+                          {u.mustChangePassword && (
+                            <span className="badge badge-warn" title="User must change password on next login">
+                              PW Reset
+                            </span>
+                          )}
+                        </div>
                       </td>
                       {/* <td className="mono" style={{ color: 'var(--ink-3)' }}>{u.id}</td> */}
                       <td>
@@ -151,6 +159,15 @@ export function ClientsSection({
                                 </>
                               )}
                             </>
+                          )}
+                          {canManageTarget && (
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => onRequestResetPassword(u)}
+                              title={`Reset password for ${u.firstName} ${u.lastName}`}
+                            >
+                              <KeyRound size={13} /> Reset PW
+                            </button>
                           )}
                           {showDisable && (
                             <button
