@@ -41,7 +41,7 @@ function ReminderTimelineCard() {
       <div className="card-body">
         <div className="timeline">
           <div className="timeline-item">
-            <div className="timeline-icon" style={{ background: '#eef2ff', color: '#4f46e5' }}>
+            <div className="timeline-icon" style={{ background: '#fdecee', color: '#d5121f' }}>
               <Clock size={16} />
             </div>
             <div>
@@ -110,22 +110,22 @@ export function RoleOverview({
   const kpis =
     role === 'SUPER_ADMIN'
       ? [
-          { label: 'Active Plans', value: plans.length, foot: 'Available for enrollment', icon: Tag, bg: '#f5f3ff', fg: '#7c3aed' },
-          { label: 'Total Staff & Admins', value: adminsCount + opsCount, foot: `${adminsCount} admins · ${opsCount} ops`, icon: ShieldCheck, bg: '#eef2ff', fg: '#4f46e5' },
-          { label: 'Clients', value: clientsCount, foot: 'Registered client profiles', icon: Users, bg: '#f0fdfa', fg: '#0d9488' },
+          { label: 'Active Plans', value: plans.length, foot: 'Available for enrollment', icon: Tag, bg: '#ecebeb', fg: '#111010' },
+          { label: 'Total Staff & Admins', value: adminsCount + opsCount, foot: `${adminsCount} admins · ${opsCount} ops`, icon: ShieldCheck, bg: '#fdecee', fg: '#d5121f' },
+          { label: 'Clients', value: clientsCount, foot: 'Registered client profiles', icon: Users, bg: '#f0eeee', fg: '#4d4949' },
           { label: 'Expirable (10+ days)', value: expirable.length, foot: 'Ready for manual expire', icon: AlertTriangle, bg: '#fff1f2', fg: '#e11d48' },
         ]
       : role === 'ADMIN'
       ? [
-          { label: 'Active Plans', value: plans.length, foot: 'Discounts active on eligible plans', icon: Tag, bg: '#eef2ff', fg: '#4f46e5' },
-          { label: 'Ops Team', value: opsCount, foot: 'Active front-desk staff', icon: Users, bg: '#f0fdfa', fg: '#0d9488' },
+          { label: 'Active Plans', value: plans.length, foot: 'Discounts active on eligible plans', icon: Tag, bg: '#fdecee', fg: '#d5121f' },
+          { label: 'Ops Team', value: opsCount, foot: 'Active front-desk staff', icon: Users, bg: '#f0eeee', fg: '#4d4949' },
           { label: 'Expirable (10+ days)', value: expirable.length, foot: 'Overdue subscriptions to close', icon: AlertTriangle, bg: '#fff1f2', fg: '#e11d48' },
           { label: 'Late Payments (30d)', value: lateTotal, prefix: '₹', decimals: 0, foot: `${latePayments.length} late receipt(s)`, icon: CreditCard, bg: '#fffbeb', fg: '#d97706' },
         ]
       : [
           { label: 'Expirable Queue', value: expirable.length, foot: 'Overdue 10+ days — action needed', icon: AlertTriangle, bg: '#fff1f2', fg: '#e11d48' },
-          { label: 'Clients', value: clientsCount, foot: 'View full payment & sub history', icon: Users, bg: '#f0fdfa', fg: '#0d9488' },
-          { label: 'Active Plans', value: plans.length, foot: 'Read-only catalog', icon: Tag, bg: '#eef2ff', fg: '#4f46e5' },
+          { label: 'Clients', value: clientsCount, foot: 'View full payment & sub history', icon: Users, bg: '#f0eeee', fg: '#4d4949' },
+          { label: 'Active Plans', value: plans.length, foot: 'Read-only catalog', icon: Tag, bg: '#fdecee', fg: '#d5121f' },
           { label: 'Late Receipts', value: latePayments.length, foot: 'Past 30-day window', icon: CreditCard, bg: '#fffbeb', fg: '#d97706' },
         ];
 

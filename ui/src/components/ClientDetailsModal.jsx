@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { UserRound } from 'lucide-react';
+import { Modal } from './Modal';
+import { roleMeta } from '../services/api';
+
+const LABELS = {
+  // id: 'User / Client ID',
+  email: 'Email',
+  phone: 'Phone',
+  enabled: 'Enabled',
+  emergencyContact: 'Emergency Contact',
+};
+// Shown in the header or as the photo, or never meant for display
+const HIDDEN = ['id', 'firstName', 'lastName', 'role', 'photoUrl', 'password', 'passwordHash', 'token'];
+
+const toLabel = (key) => LABELS[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+
+const toText = (value) => {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'object') return Object.values(value).filter(Boolean).join(', ') || '—';
+  return String(value);
+};
+
+function Photo({ src, name }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="client-photo">
+      {src && !failed ? (
+        <img src={src} alt={`Photo of ${name}`} onError={() => setFailed(true)} />
+      ) : (
+        <UserRound size={56} role="img" aria-label="No photo available" />
+      )}
+    </div>
+  );
+}
+
+export function ClientDetailsModal({ user, onClose }) {
+  if (!user) return <Modal open={false} onClose={onClose} />;
+
+  const meta = roleMeta[user.role] || roleMeta.CLIENT;
+  const isEnabled = user.enabled !== false;
+  const name = `${user.firstName} ${user.lastName}`;
+  // Known fields first (even if empty), then anything else the API sends
+  const keys = [...new Set([...Object.keys(LABELS), ...Object.keys(user)])].filter(
+    (k) => !HIDDEN.includes(k) && (k !== 'emergencyContact' || user.role === 'CLIENT')
+  );
+
+  return (
+    <Modal open onClose={onClose} title={user.role === 'CLIENT' ? 'Client Details' : 'User Details'}>
+      <div className="client-head">
+        <Photo key={user.id} src={user.photoUrl} name={name} />
+        <div>
+          <h4>{name}</h4>
+          <span className={`badge ${meta.badge}`}>{meta.label}</span>{' '}
+          <span className={`badge ${isEnabled ? 'badge-active' : 'badge-expired'}`}>
+            {isEnabled ? 'Active' : 'Disabled'}
+          </span>
+        </div>
+      </div>
+      <dl className="client-fields">
+        {keys.map((k) => (
+          <div key={k}>
+            <dt>{toLabel(k)}</dt>
+            <dd>{toText(user[k])}</dd>
+          </div>
+        ))}
+      </dl>
+    </Modal>
+  );
+}

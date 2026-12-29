@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Activity,
   Bell,
   CreditCard,
   Eye,
@@ -47,11 +46,9 @@ export function LoginPage({ onAuthenticated, onToast }) {
         <div className="orb orb-c" />
 
         <div className="brand-row">
-          <div className="brand-mark">
-            <Activity size={21} strokeWidth={2.4} />
-          </div>
+          <img className="brand-logo" src="/logo.png" alt="" />
           <div>
-            <span className="brand-name">PulseGym</span>
+            <span className="brand-name">Unstoppable Fitness</span>
             <span className="brand-sub">Subscription Manager</span>
           </div>
         </div>
@@ -137,6 +134,7 @@ export function LoginPage({ onAuthenticated, onToast }) {
           animate={shakeKey > 0 ? { x: [0, -8, 8, -5, 5, 0] } : { opacity: 1, y: 0 }}
           transition={shakeKey > 0 ? { duration: 0.36 } : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
+          <img className="brand-logo login-logo-mobile" src="/logo.png" alt="Unstoppable Fitness" />
           <h2>Sign in to your account</h2>
           <p className="login-subtitle">
             Your dashboard automatically adapts to your assigned role.

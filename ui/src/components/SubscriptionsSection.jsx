@@ -75,7 +75,7 @@ export function SubscriptionsSection({
                   <tr key={s.id}>
                     <td>
                       <span className="cell-primary">{s.clientName}</span>
-                      <span className="cell-sub mono">{s.clientId}</span>
+                      {/* <span className="cell-sub mono">{s.clientId}</span> */}
                     </td>
                     <td>{s.planName}</td>
                     <td>{s.pausedOn || '—'}</td>
@@ -141,7 +141,7 @@ export function SubscriptionsSection({
                   <tr key={s.id}>
                     <td>
                       <span className="cell-primary">{s.clientName}</span>
-                      <span className="cell-sub mono">{s.clientId}</span>
+                      {/* <span className="cell-sub mono">{s.clientId}</span> */}
                     </td>
                     <td>{s.planName}</td>
                     <td>{s.startDate}</td>

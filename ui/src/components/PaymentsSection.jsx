@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CreditCard, Search } from 'lucide-react';
 import { formatMoney } from '../services/api';
+
+const clientLabel = (c) => `${c.firstName} ${c.lastName} (${c.email})`;
 
 export function PaymentsSection({
   latePayments,
@@ -15,42 +17,107 @@ export function PaymentsSection({
   const [clientPayments, setClientPayments] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const latestRequest = useRef(0);
+
+  // Once a client is picked the box shows their label, so list everyone again on refocus
+  const selected = clients.find((c) => String(c.id) === selectedClientId);
+  const term = selected ? '' : query.trim().toLowerCase();
+  const matches = clients.filter((c) =>
+    `${c.firstName} ${c.lastName} ${c.email} ${c.phone || ''}`.toLowerCase().includes(term)
+  );
+
   const handleLookup = async (id) => {
+    const request = ++latestRequest.current;
     setSelectedClientId(id);
-    if (!id) {
-      setClientPayments(null);
-      return;
-    }
+    setClientPayments(null);
+    if (!id) return;
     setLoading(true);
     try {
       const page = await onLoadClientPayments(id);
-      setClientPayments(page?.content || []);
+      // Ignore a slow response for a client that is no longer selected
+      if (request === latestRequest.current) setClientPayments(page?.content || []);
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
+    }
+  };
+
+  const pickClient = (c) => {
+    setQuery(clientLabel(c));
+    setOpen(false);
+    handleLookup(String(c.id));
+  };
+
+  const handleChange = (e) => {
+    setQuery(e.target.value);
+    setActiveIndex(0);
+    setOpen(true);
+    if (selectedClientId) handleLookup('');
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setOpen(true);
+      setActiveIndex((i) => Math.max(0, Math.min(i + step, matches.length - 1)));
+    } else if (e.key === 'Enter' && open && matches[activeIndex]) {
+      e.preventDefault();
+      pickClient(matches[activeIndex]);
+    } else if (e.key === 'Escape') {
+      setOpen(false);
     }
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <motion.div className="card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.div className="card" style={{ overflow: 'visible', position: 'relative', zIndex: 2 }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <div className="card-header">
           <div>
             <h3>Client Payment History (by clientId = userId)</h3>
             <p>Full immutable payment audit trail stored per client</p>
           </div>
-          <div style={{ minWidth: 240 }}>
-            <select
-              className="select"
-              value={selectedClientId}
-              onChange={(e) => handleLookup(e.target.value)}
-            >
-              <option value="">Select a client…</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.firstName} {c.lastName} ({c.email})
-                </option>
-              ))}
-            </select>
+          <div className="search-box">
+            <Search size={16} />
+            <input
+              type="text"
+              className="input"
+              placeholder="Search name, email or phone…"
+              aria-label="Search client"
+              autoComplete="off"
+              value={query}
+              onChange={handleChange}
+              onFocus={() => setOpen(true)}
+              onClick={() => setOpen(true)}
+              onBlur={() => setOpen(false)}
+              onKeyDown={handleKeyDown}
+            />
+            {open && (
+              <ul className="search-results">
+                {matches.length === 0 ? (
+                  <li className="search-empty">No matching clients</li>
+                ) : (
+                  matches.map((c, i) => (
+                    <li
+                      key={c.id}
+                      ref={i === activeIndex ? (el) => el?.scrollIntoView({ block: 'nearest' }) : null}
+                      className={i === activeIndex ? 'active' : ''}
+                      // mousedown fires before the input's blur closes the list
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        pickClient(c);
+                      }}
+                      onMouseEnter={() => setActiveIndex(i)}
+                    >
+                      <span className="cell-primary">{c.firstName} {c.lastName}</span>
+                      <span className="cell-sub">{c.email}</span>
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
           </div>
         </div>
 

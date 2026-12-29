@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Ban, CheckCircle2, History, PauseCircle, Plus, Repeat, Search, UserPlus, Users } from 'lucide-react';
 import { roleMeta } from '../services/api';
+import { ClientDetailsModal } from './ClientDetailsModal';
 
 export function ClientsSection({
   currentRole,
@@ -17,6 +18,7 @@ export function ClientsSection({
 }) {
   const [roleFilter, setRoleFilter] = useState('CLIENT');
   const [query, setQuery] = useState('');
+  const [detailsUser, setDetailsUser] = useState(null);
   const isSuperAdmin = currentRole === 'SUPER_ADMIN';
 
   const availableTabs =
@@ -95,7 +97,7 @@ export function ClientsSection({
                   <th>Phone</th>
                   <th>Role</th>
                   <th>Status</th>
-                  <th>User / Client ID</th>
+                  {/* <th>User / Client ID</th> */}
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -113,7 +115,9 @@ export function ClientsSection({
                   return (
                     <tr key={u.id} style={isEnabled ? undefined : { opacity: 0.72 }}>
                       <td>
-                        <span className="cell-primary">{u.firstName} {u.lastName}</span>
+                        <button type="button" className="cell-primary name-link" onClick={() => setDetailsUser(u)}>
+                          {u.firstName} {u.lastName}
+                        </button>
                         <span className="cell-sub">{u.email}</span>
                       </td>
                       <td className="mono">{u.phone}</td>
@@ -125,7 +129,7 @@ export function ClientsSection({
                           {isEnabled ? 'Active' : 'Disabled'}
                         </span>
                       </td>
-                      <td className="mono" style={{ color: 'var(--ink-3)' }}>{u.id}</td>
+                      {/* <td className="mono" style={{ color: 'var(--ink-3)' }}>{u.id}</td> */}
                       <td>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                           {u.role === 'CLIENT' && (
@@ -179,6 +183,8 @@ export function ClientsSection({
           </div>
         )}
       </motion.div>
+
+      <ClientDetailsModal user={detailsUser} onClose={() => setDetailsUser(null)} />
     </div>
   );
 }

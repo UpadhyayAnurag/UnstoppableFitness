@@ -1183,7 +1183,7 @@ export function App() {
                           <span className="cell-sub" style={{ color: 'var(--warning)' }}>Paused until {s.pauseUntil}</span>
                         )}
                         {s.status === 'SCHEDULED' && (
-                          <span className="cell-sub" style={{ color: '#0369a1' }}>Starts {s.startDate}</span>
+                          <span className="cell-sub" style={{ color: 'var(--ink-2)' }}>Starts {s.startDate}</span>
                         )}
                         {s.overdueDays > 0 && (
                           <span className="cell-sub" style={{ color: 'var(--danger)' }}>{s.overdueDays}d overdue</span>

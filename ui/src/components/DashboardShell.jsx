@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Activity,
   Clock,
   CreditCard,
   LayoutDashboard,
@@ -86,18 +85,16 @@ export function DashboardShell({
       {sidebarOpen && (
         <div
           className="overlay"
-          style={{ zIndex: 18, background: 'rgba(11,16,32,0.32)' }}
+          style={{ zIndex: 18, background: 'rgba(0,0,0,0.5)' }}
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-mark" style={{ width: 36, height: 36, borderRadius: 10 }}>
-            <Activity size={19} strokeWidth={2.4} />
-          </div>
+          <img className="brand-logo" src="/logo.png" alt="" />
           <div style={{ flex: 1 }}>
-            <span className="brand-name" style={{ fontSize: 16 }}>PulseGym</span>
+            <span className="brand-name" style={{ fontSize: 16 }}>Unstoppable Fitness</span>
             <span className="brand-sub">{meta.label} Console</span>
           </div>
           <button

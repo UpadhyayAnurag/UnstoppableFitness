@@ -126,8 +126,8 @@ export const formatMoney = (val) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(val || 0));
 
 export const roleMeta = {
-  SUPER_ADMIN: { label: 'Super Admin', accent: '#7c3aed', soft: '#f5f3ff', badge: 'badge-super' },
-  ADMIN: { label: 'Admin', accent: '#4f46e5', soft: '#eef2ff', badge: 'badge-info' },
-  OPS: { label: 'Operations', accent: '#0d9488', soft: '#f0fdfa', badge: 'badge-ops' },
+  SUPER_ADMIN: { label: 'Super Admin', accent: '#111010', soft: '#ecebeb', badge: 'badge-super' },
+  ADMIN: { label: 'Admin', accent: '#d5121f', soft: '#fdecee', badge: 'badge-info' },
+  OPS: { label: 'Operations', accent: '#4d4949', soft: '#f0eeee', badge: 'badge-ops' },
   CLIENT: { label: 'Client', accent: '#e11d48', soft: '#fff1f2', badge: 'badge-expired' },
 };

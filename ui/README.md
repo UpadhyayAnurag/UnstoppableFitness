@@ -1,4 +1,4 @@
-# PulseGym — SubscriptionManager UI
+# Unstoppable Fitness — SubscriptionManager UI
 
 Modern React + Vite + Framer Motion frontend for the SubscriptionManager backend. Connected exclusively to the live `/api/v1` API (no dummy/mock data).
 
