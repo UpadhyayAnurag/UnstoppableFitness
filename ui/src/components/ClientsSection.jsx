@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Ban, CheckCircle2, History, Plus, Repeat, Search, UserPlus, Users } from 'lucide-react';
+import { Ban, CheckCircle2, History, PauseCircle, Plus, Repeat, Search, UserPlus, Users } from 'lucide-react';
 import { roleMeta } from '../services/api';
 
 export function ClientsSection({
@@ -11,6 +11,7 @@ export function ClientsSection({
   onOpenHistory,
   onQuickActivate,
   onQuickRenew,
+  onQuickPause,
   onRequestDisable,
   onRequestEnable,
 }) {
@@ -139,6 +140,9 @@ export function ClientsSection({
                                   </button>
                                   <button className="btn btn-ghost btn-sm" onClick={() => onQuickRenew(u.id)} title="Renew">
                                     <Repeat size={13} /> Renew
+                                  </button>
+                                  <button className="btn btn-ghost btn-sm" onClick={() => onQuickPause(u.id)} title="Pause">
+                                    <PauseCircle size={13} /> Pause
                                   </button>
                                 </>
                               )}

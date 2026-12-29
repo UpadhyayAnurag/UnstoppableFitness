@@ -69,6 +69,12 @@ export function createApi({ token, onUnauthorized }) {
     listExpirable() {
       return http('/subscriptions/expirable', opts());
     },
+    listPaused() {
+      return http('/subscriptions/paused', opts());
+    },
+    pauseSubscription(subId, days) {
+      return http(`/subscriptions/${subId}/pause`, opts('POST', { days }));
+    },
     expireSubscription(subId) {
       return http(`/subscriptions/${subId}/expire`, opts('POST'));
     },

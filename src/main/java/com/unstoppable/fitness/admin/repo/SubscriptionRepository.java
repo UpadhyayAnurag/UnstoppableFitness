@@ -64,6 +64,35 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
     List<Subscription> findByClientIdAndStatusAndEndDateLessThanEqual(
             UUID clientId, SubscriptionStatus status, LocalDate date);
 
+    /** Currently paused subscriptions, soonest to resume first. */
+    @Query("""
+            select s from Subscription s
+              join fetch s.client c
+              join fetch c.user
+              join fetch s.plan
+            where s.status = :status
+            order by s.pauseUntil asc, s.endDate asc""")
+    List<Subscription> findByStatusOrderByPauseUntil(@Param("status") SubscriptionStatus status);
+
+    /** Paused subscriptions whose pause period has ended (pauseUntil <= today). */
+    @Query("""
+            select s from Subscription s
+            where s.status = :status and s.pauseUntil <= :date
+            order by s.pauseUntil asc""")
+    List<Subscription> findReadyToResume(@Param("status") SubscriptionStatus status,
+                                         @Param("date") LocalDate date);
+
+    /** Scheduled subscriptions for a client starting on or after the given date. */
+    @Query("""
+            select s from Subscription s
+            where s.client.id = :clientId
+              and s.status = :status
+              and s.startDate >= :fromDate
+            order by s.startDate asc, s.createdAt asc""")
+    List<Subscription> findScheduledFrom(@Param("clientId") UUID clientId,
+                                         @Param("status") SubscriptionStatus status,
+                                         @Param("fromDate") LocalDate fromDate);
+
     @Query("""
             select s from Subscription s
               join fetch s.client c

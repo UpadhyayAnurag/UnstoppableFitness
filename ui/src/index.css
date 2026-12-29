@@ -870,7 +870,7 @@ textarea {
   background: var(--danger-soft);
   color: var(--danger);
 }
-.badge-pending, .badge-warn {
+.badge-pending, .badge-warn, .badge-paused {
   background: var(--warning-soft);
   color: var(--warning);
 }

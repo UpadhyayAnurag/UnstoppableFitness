@@ -1,6 +1,7 @@
 package com.unstoppable.fitness.admin.controller;
 
 import com.unstoppable.fitness.admin.model.dto.SubscriptionDtos.ActivateRequest;
+import com.unstoppable.fitness.admin.model.dto.SubscriptionDtos.PauseRequest;
 import com.unstoppable.fitness.admin.model.dto.SubscriptionDtos.RenewRequest;
 import com.unstoppable.fitness.admin.model.dto.SubscriptionDtos.SubscriptionResponse;
 import com.unstoppable.fitness.admin.service.CurrentUserProvider;
@@ -36,6 +37,16 @@ public class SubscriptionController {
     @ResponseStatus(HttpStatus.CREATED)
     public SubscriptionResponse renew(@Valid @RequestBody RenewRequest req) {
         return service.renew(req, currentUser.currentUser());
+    }
+
+    @GetMapping("/subscriptions/paused")
+    public List<SubscriptionResponse> paused() {
+        return service.findPaused();
+    }
+
+    @PostMapping("/subscriptions/{id}/pause")
+    public SubscriptionResponse pause(@PathVariable UUID id, @Valid @RequestBody PauseRequest req) {
+        return service.pause(id, req.days());
     }
 
     @GetMapping("/subscriptions/expirable")

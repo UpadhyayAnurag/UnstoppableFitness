@@ -1,5 +1,6 @@
 package com.unstoppable.fitness.admin.model.dto;
 
+import com.unstoppable.fitness.admin.model.Subscription;
 import com.unstoppable.fitness.admin.model.User;
 import com.unstoppable.fitness.admin.model.enums.Role;
 

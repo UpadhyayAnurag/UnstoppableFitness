@@ -35,6 +35,9 @@ public class SubscriptionService {
     /** A subscription may be expired once it is overdue by at least this many days. */
     public static final int EXPIRE_AFTER_OVERDUE_DAYS = 4;
 
+    /** Maximum number of days a membership may be paused/postponed in one pause request. */
+    public static final int MAX_PAUSE_DAYS = 900;
+
     private final SubscriptionRepository subscriptions;
     private final PaymentRepository payments;
     private final ClientProfileRepository clients;
@@ -45,8 +48,9 @@ public class SubscriptionService {
 
     @Transactional
     public SubscriptionResponse activate(ActivateRequest req, User actor) {
-        if (subscriptions.existsByClientIdAndStatus(req.clientId(), SubscriptionStatus.ACTIVE)) {
-            throw new BusinessException("Client already has an active subscription. Use renew instead.");
+        if (subscriptions.existsByClientIdAndStatus(req.clientId(), SubscriptionStatus.ACTIVE)
+                || subscriptions.existsByClientIdAndStatus(req.clientId(), SubscriptionStatus.PAUSED)) {
+            throw new BusinessException("Client already has an active or paused subscription. Use renew instead.");
         }
         ClientProfile client = clients.findById(req.clientId())
                 .orElseThrow(() -> new NotFoundException("Client " + req.clientId()));
@@ -97,6 +101,65 @@ public class SubscriptionService {
 
         Subscription s = startPeriod(last.getClient(), plan, start, dueDate, newStatus, req.payment(), actor);
         return SubscriptionResponse.from(s, today);
+    }
+
+    // ---------------------------------------------------------------- pause / resume
+
+    /**
+     * Pauses an {@code ACTIVE} subscription for {@code days} days (1..{@value #MAX_PAUSE_DAYS}):
+     * sets status to {@code PAUSED}, records {@code pausedOn}/{@code pauseUntil}, and pushes
+     * {@code endDate} forward by {@code days}. Any {@code SCHEDULED} renewals starting on or
+     * after the old end date are shifted forward by the same number of days so periods do not overlap.
+     */
+    @Transactional
+    public SubscriptionResponse pause(UUID subscriptionId, Integer days) {
+        if (days == null || days < 1 || days > MAX_PAUSE_DAYS) {
+            throw new BusinessException("Pause duration must be between 1 and " + MAX_PAUSE_DAYS + " days.");
+        }
+        Subscription s = subscriptions.findById(subscriptionId)
+                .orElseThrow(() -> new NotFoundException("Subscription " + subscriptionId));
+        if (s.getStatus() != SubscriptionStatus.ACTIVE) {
+            throw new BusinessException(
+                    "Only ACTIVE subscriptions can be paused (current status: " + s.getStatus() + ")");
+        }
+
+        LocalDate today = today();
+        LocalDate oldEndDate = s.getEndDate();
+        s.setEndDate(oldEndDate.plusDays(days));
+        s.setStatus(SubscriptionStatus.PAUSED);
+        s.setPausedOn(today);
+        s.setPauseUntil(today.plusDays(days));
+
+        List<Subscription> scheduledRenewals = subscriptions.findScheduledFrom(
+                s.getClient().getId(), SubscriptionStatus.SCHEDULED, oldEndDate);
+        for (Subscription scheduled : scheduledRenewals) {
+            scheduled.setStartDate(scheduled.getStartDate().plusDays(days));
+            scheduled.setEndDate(scheduled.getEndDate().plusDays(days));
+        }
+
+        return SubscriptionResponse.from(s, today);
+    }
+
+    /**
+     * Resumes all {@code PAUSED} subscriptions whose {@code pauseUntil <= today} back to {@code ACTIVE}.
+     */
+    @Transactional
+    public int resumePausedSubscriptions(LocalDate today) {
+        List<Subscription> dueResume = subscriptions.findReadyToResume(SubscriptionStatus.PAUSED, today);
+        for (Subscription s : dueResume) {
+            s.setStatus(SubscriptionStatus.ACTIVE);
+            s.setPausedOn(null);
+            s.setPauseUntil(null);
+        }
+        return dueResume.size();
+    }
+
+    /** Subscriptions currently in the {@code PAUSED} state, soonest to resume first. */
+    @Transactional(readOnly = true)
+    public List<SubscriptionResponse> findPaused() {
+        LocalDate today = today();
+        return subscriptions.findByStatusOrderByPauseUntil(SubscriptionStatus.PAUSED)
+                .stream().map(s -> SubscriptionResponse.from(s, today)).toList();
     }
 
     /**

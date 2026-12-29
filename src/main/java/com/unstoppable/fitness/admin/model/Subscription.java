@@ -48,6 +48,13 @@ public class Subscription {
     @Column(name = "cancelled_on")
     private LocalDate cancelledOn;
 
+    @Column(name = "paused_on")
+    private LocalDate pausedOn;
+
+    /** Date on which a PAUSED subscription automatically returns to ACTIVE. */
+    @Column(name = "pause_until")
+    private LocalDate pauseUntil;
+
     @Column(name = "last_reminded_on")
     private LocalDate lastRemindedOn;
 

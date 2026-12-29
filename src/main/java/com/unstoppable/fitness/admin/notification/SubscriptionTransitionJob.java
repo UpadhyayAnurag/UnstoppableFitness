@@ -32,10 +32,14 @@ public class SubscriptionTransitionJob {
 
     /** Public so it can be triggered for a specific date in tests or admin tools. */
     public int runFor(LocalDate today) {
-        int count = subscriptionService.transitionScheduledSubscriptions(today);
-        if (count > 0) {
-            log.info("Transitioned {} scheduled subscription(s) to ACTIVE for {}", count, today);
+        int resumed = subscriptionService.resumePausedSubscriptions(today);
+        if (resumed > 0) {
+            log.info("Resumed {} paused subscription(s) to ACTIVE for {}", resumed, today);
         }
-        return count;
+        int transitioned = subscriptionService.transitionScheduledSubscriptions(today);
+        if (transitioned > 0) {
+            log.info("Transitioned {} scheduled subscription(s) to ACTIVE for {}", transitioned, today);
+        }
+        return resumed + transitioned;
     }
 }

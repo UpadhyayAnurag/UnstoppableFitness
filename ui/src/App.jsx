@@ -12,6 +12,13 @@ import { Drawer, Modal } from './components/Modal';
 import { ToastStack } from './components/Toast';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
+const addDaysISO = (isoDate, days) => {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+};
+const MAX_PAUSE_DAYS = 900;
 const daysAgoISO = (n) => {
   const d = new Date();
   d.setDate(d.getDate() - n);
@@ -59,6 +66,7 @@ export function App() {
   const [plans, setPlans] = useState([]);
   const [users, setUsers] = useState([]);
   const [expirable, setExpirable] = useState([]);
+  const [paused, setPaused] = useState([]);
   const [latePayments, setLatePayments] = useState([]);
   const [fromDate, setFromDate] = useState(daysAgoISO(120));
   const [toDate, setToDate] = useState(todayISO());
@@ -67,6 +75,7 @@ export function App() {
   // Modals & Drawers
   const [activateOpen, setActivateOpen] = useState(false);
   const [renewOpen, setRenewOpen] = useState(false);
+  const [pauseOpen, setPauseOpen] = useState(false);
   const [createPlanOpen, setCreatePlanOpen] = useState(false);
   const [discountPlan, setDiscountPlan] = useState(null);
   const [createUserOpen, setCreateUserOpen] = useState(false);
@@ -78,6 +87,8 @@ export function App() {
   // Form states
   const [activateForm, setActivateForm] = useState({ clientId: '', planId: '', method: 'UPI', reference: '' });
   const [renewForm, setRenewForm] = useState({ clientId: '', mode: 'repeat', planId: '', method: 'CASH', reference: '' });
+  const [pauseForm, setPauseForm] = useState({ clientId: '', days: '7', locked: false });
+  const [pauseSubInfo, setPauseSubInfo] = useState({ loading: false, sub: null, error: '' });
   const [planForm, setPlanForm] = useState({ name: '', description: '', price: '', durationMonths: '1' });
   const [discountForm, setDiscountForm] = useState({ effectivePrice: '', startDate: '', endDate: '' });
   const [userForm, setUserForm] = useState({ kind: 'client', email: '', password: '', firstName: '', lastName: '', phone: '', emergencyContact: '' });
@@ -126,6 +137,7 @@ export function App() {
     setPlans([]);
     setUsers([]);
     setExpirable([]);
+    setPaused([]);
     setLatePayments([]);
     if (reason) pushToast('info', reason);
   }, [pushToast]);
@@ -142,15 +154,17 @@ export function App() {
     if (!api) return;
     setRefreshing(true);
     try {
-      const [p, u, ex, late] = await Promise.all([
+      const [p, u, ex, ps, late] = await Promise.all([
         api.listPlans(),
         api.listUsers(session.user.role === 'OPS' ? 'CLIENT' : undefined),
         api.listExpirable(),
+        api.listPaused(),
         api.latePayments(customFrom, customTo),
       ]);
       setPlans(p || []);
       setUsers(u || []);
       setExpirable(ex || []);
+      setPaused(ps || []);
       setLatePayments(late || []);
     } catch (err) {
       pushToast('error', err.message || 'Failed to load dashboard data');
@@ -232,6 +246,74 @@ export function App() {
       await loadAll();
     } catch (err) {
       pushToast('error', err.message);
+    }
+  };
+
+  const loadActiveSubForPause = useCallback(async (clientId) => {
+    if (!clientId) {
+      setPauseSubInfo({ loading: false, sub: null, error: '' });
+      return;
+    }
+    setPauseSubInfo({ loading: true, sub: null, error: '' });
+    try {
+      const subs = await api.clientSubscriptions(clientId);
+      const activeSub = (subs || []).find((s) => s.status === 'ACTIVE') || null;
+      if (!activeSub) {
+        const pausedSub = (subs || []).find((s) => s.status === 'PAUSED');
+        setPauseSubInfo({
+          loading: false,
+          sub: null,
+          error: pausedSub
+            ? `This client's subscription is already paused until ${pausedSub.pauseUntil}.`
+            : 'No ACTIVE subscription found for this client.',
+        });
+      } else {
+        setPauseSubInfo({ loading: false, sub: activeSub, error: '' });
+      }
+    } catch (err) {
+      setPauseSubInfo({ loading: false, sub: null, error: err.message || 'Failed to load subscription.' });
+    }
+  }, [api]);
+
+  const openPauseModal = useCallback(({ clientId = '', subscription = null } = {}) => {
+    setPauseForm({ clientId: subscription ? subscription.clientId : clientId, days: '7', locked: Boolean(subscription) });
+    if (subscription) {
+      setPauseSubInfo({ loading: false, sub: subscription, error: '' });
+    } else if (clientId) {
+      loadActiveSubForPause(clientId);
+    } else {
+      setPauseSubInfo({ loading: false, sub: null, error: '' });
+    }
+    setPauseOpen(true);
+  }, [loadActiveSubForPause]);
+
+  const handlePause = async (e) => {
+    e.preventDefault();
+    const targetSub = pauseSubInfo.sub;
+    const days = Number(pauseForm.days);
+    if (!targetSub) {
+      pushToast('error', 'Select a client with an active subscription first.');
+      return;
+    }
+    if (!Number.isInteger(days) || days < 1 || days > MAX_PAUSE_DAYS) {
+      pushToast('error', `Pause days must be a whole number between 1 and ${MAX_PAUSE_DAYS}.`);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const updated = await api.pauseSubscription(targetSub.id, days);
+      pushToast('success', `Subscription paused until ${updated.pauseUntil}. New end date: ${updated.endDate}.`);
+      setPauseOpen(false);
+      setPauseForm({ clientId: '', days: '7', locked: false });
+      setPauseSubInfo({ loading: false, sub: null, error: '' });
+      await loadAll();
+      if (historyClient && historyClient.id === updated.clientId) {
+        await openHistory(historyClient);
+      }
+    } catch (err) {
+      pushToast('error', err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -414,8 +496,10 @@ export function App() {
             {activeTab === 'subscriptions' && (
               <SubscriptionsSection
                 expirable={expirable}
+                paused={paused}
                 onOpenActivate={() => setActivateOpen(true)}
                 onOpenRenew={() => setRenewOpen(true)}
+                onOpenPause={() => openPauseModal()}
                 onExpire={handleExpire}
                 onViewClient={openHistory}
               />
@@ -451,6 +535,7 @@ export function App() {
                   setRenewForm((f) => ({ ...f, clientId: id }));
                   setRenewOpen(true);
                 }}
+                onQuickPause={(id) => openPauseModal({ clientId: id })}
                 onRequestDisable={setDisableTarget}
                 onRequestEnable={setEnableTarget}
               />
@@ -636,6 +721,137 @@ export function App() {
               />
             </div>
           </div>
+        </form>
+      </Modal>
+
+      {/* Pause Membership Modal */}
+      <Modal
+        open={pauseOpen}
+        onClose={() => setPauseOpen(false)}
+        title="Pause Membership"
+        subtitle={`Postpone subscription end date by up to ${MAX_PAUSE_DAYS} days`}
+        footer={
+          <>
+            <button className="btn btn-secondary" onClick={() => setPauseOpen(false)}>Cancel</button>
+            <button
+              className="btn btn-primary"
+              form="pauseForm"
+              type="submit"
+              disabled={
+                submitting ||
+                pauseSubInfo.loading ||
+                !pauseSubInfo.sub ||
+                !Number.isInteger(Number(pauseForm.days)) ||
+                Number(pauseForm.days) < 1 ||
+                Number(pauseForm.days) > MAX_PAUSE_DAYS
+              }
+            >
+              {submitting ? 'Pausing…' : 'Pause Membership'}
+            </button>
+          </>
+        }
+      >
+        <form id="pauseForm" onSubmit={handlePause}>
+          <div className="field">
+            <label>Client</label>
+            <select
+              className="select"
+              required
+              disabled={pauseForm.locked}
+              value={pauseForm.clientId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setPauseForm((f) => ({ ...f, clientId: nextId }));
+                loadActiveSubForPause(nextId);
+              }}
+            >
+              <option value="">Select client…</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>{c.firstName} {c.lastName} ({c.email})</option>
+              ))}
+            </select>
+          </div>
+
+          {pauseSubInfo.loading && (
+            <div className="cell-sub" style={{ marginBottom: 14 }}>Checking active subscription…</div>
+          )}
+
+          {pauseSubInfo.error && (
+            <div className="error-banner">{pauseSubInfo.error}</div>
+          )}
+
+          {pauseSubInfo.sub && (
+            <div
+              style={{
+                padding: '11px 14px',
+                borderRadius: 12,
+                background: 'var(--surface-subtle)',
+                border: '1px solid var(--border)',
+                marginBottom: 16,
+                fontSize: 13,
+              }}
+            >
+              <div><strong>Plan:</strong> {pauseSubInfo.sub.planName}</div>
+              <div><strong>Current Period:</strong> {pauseSubInfo.sub.startDate} → {pauseSubInfo.sub.endDate}</div>
+            </div>
+          )}
+
+          <div className="field">
+            <label>Number of Days to Pause (max {MAX_PAUSE_DAYS})</label>
+            <input
+              className="input"
+              type="number"
+              min="1"
+              max={MAX_PAUSE_DAYS}
+              step="1"
+              required
+              value={pauseForm.days}
+              onChange={(e) => setPauseForm((f) => ({ ...f, days: e.target.value }))}
+            />
+            <span className="cell-sub" style={{ marginTop: 4 }}>
+              Sets status to PAUSED for this period and pushes the end date forward. Any scheduled renewals shift automatically.
+            </span>
+          </div>
+
+          {(() => {
+            const parsed = Number(pauseForm.days);
+            const hasInput = pauseForm.days !== '';
+            const invalid = hasInput && (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_PAUSE_DAYS);
+            if (invalid) {
+              return (
+                <div className="error-banner">
+                  Enter a whole number of days between 1 and {MAX_PAUSE_DAYS}.
+                </div>
+              );
+            }
+            if (!pauseSubInfo.sub || !hasInput) return null;
+            const today = todayISO();
+            const resumeDate = addDaysISO(today, parsed);
+            const newEndDate = addDaysISO(pauseSubInfo.sub.endDate, parsed);
+            return (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 10,
+                  padding: '12px 14px',
+                  borderRadius: 12,
+                  background: 'var(--warning-soft)',
+                  border: '1px solid #fde68a',
+                  fontSize: 13,
+                }}
+              >
+                <div>
+                  <span className="cell-sub" style={{ color: 'var(--warning)' }}>Paused Period</span>
+                  <strong style={{ display: 'block', color: 'var(--ink)' }}>{today} → {resumeDate}</strong>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <span className="cell-sub" style={{ color: 'var(--warning)' }}>New Expiry Date</span>
+                  <strong style={{ display: 'block', color: 'var(--ink)' }}>{newEndDate}</strong>
+                </div>
+              </div>
+            );
+          })()}
         </form>
       </Modal>
 
@@ -961,13 +1177,25 @@ export function App() {
                         <strong style={{ fontSize: 14 }}>{s.planName}</strong>
                         <span className="cell-sub">{s.startDate} → {s.endDate}</span>
                       </div>
-                      <div style={{ textAlign: 'right' }}>
+                      <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                         <span className={`badge badge-${s.status.toLowerCase()}`}>{s.status}</span>
+                        {s.status === 'PAUSED' && s.pauseUntil && (
+                          <span className="cell-sub" style={{ color: 'var(--warning)' }}>Paused until {s.pauseUntil}</span>
+                        )}
                         {s.status === 'SCHEDULED' && (
                           <span className="cell-sub" style={{ color: '#0369a1' }}>Starts {s.startDate}</span>
                         )}
                         {s.overdueDays > 0 && (
                           <span className="cell-sub" style={{ color: 'var(--danger)' }}>{s.overdueDays}d overdue</span>
+                        )}
+                        {s.status === 'ACTIVE' && (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            style={{ marginTop: 2 }}
+                            onClick={() => openPauseModal({ subscription: s })}
+                          >
+                            Pause
+                          </button>
                         )}
                       </div>
                     </div>

@@ -4,7 +4,10 @@ import com.unstoppable.fitness.admin.model.Subscription;
 import com.unstoppable.fitness.admin.model.User;
 import com.unstoppable.fitness.admin.model.dto.PaymentDtos.PaymentDetails;
 import com.unstoppable.fitness.admin.model.enums.SubscriptionStatus;
+import com.unstoppable.fitness.admin.service.SubscriptionService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
@@ -30,9 +33,15 @@ public final class SubscriptionDtos {
             @NotNull @Valid PaymentDetails payment) {
     }
 
+    /** Pause an active subscription and push its end date forward by {@code days} (capped at 900). */
+    public record PauseRequest(
+            @NotNull @Min(1) @Max(SubscriptionService.MAX_PAUSE_DAYS) Integer days) {
+    }
+
     public record SubscriptionResponse(
             UUID id, UUID clientId, String clientName, UUID planId, String planName,
-            LocalDate startDate, LocalDate endDate, SubscriptionStatus status, long overdueDays) {
+            LocalDate startDate, LocalDate endDate, SubscriptionStatus status, long overdueDays,
+            LocalDate pausedOn, LocalDate pauseUntil) {
 
         public static SubscriptionResponse from(Subscription s, LocalDate today) {
             User u = s.getClient().getUser();
@@ -48,7 +57,9 @@ public final class SubscriptionDtos {
                     s.getStartDate(),
                     s.getEndDate(),
                     s.getStatus(),
-                    overdue);
+                    overdue,
+                    s.getPausedOn(),
+                    s.getPauseUntil());
         }
     }
 }
