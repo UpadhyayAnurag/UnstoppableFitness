@@ -15,6 +15,7 @@ public record UserSummary(
         String phone,
         Role role,
         boolean enabled,
+        String emergencyContact,
         long createdAt) {
 
     public static UserSummary from(User u) {
@@ -28,6 +29,7 @@ public record UserSummary(
                 u.getPhone(),
                 u.getRole(),
                 isEnabled,
+                u.getClientProfile()==null ? null : u.getClientProfile().getEmergencyContact(),
                 u.getCreatedAt());
     }
 }
