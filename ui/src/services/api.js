@@ -48,6 +48,50 @@ export function createApi({ token, onUnauthorized }) {
     enableUser(userId) {
       return http(`/users/${userId}/enable`, opts('PATCH'));
     },
+    async uploadUserImage(userId, file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      const headers = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE}/users/${userId}/image`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+      if (res.status === 401 && onUnauthorized) {
+        onUnauthorized();
+      }
+      const text = await res.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = { message: text || 'Unexpected response' };
+      }
+      if (!res.ok) {
+        const err = new Error(data?.message || data?.detail || `Image upload failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    },
+    async fetchUserImageBlobUrl(userId, variant = 'thumbnail') {
+      const headers = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const endpoint = variant === 'image' ? 'image' : 'thumbnail';
+      const res = await fetch(`${API_BASE}/users/${userId}/${endpoint}`, {
+        method: 'GET',
+        headers,
+      });
+      if (res.status === 404) return null;
+      if (res.status === 401 && onUnauthorized) {
+        onUnauthorized();
+        return null;
+      }
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return URL.createObjectURL(blob);
+    },
     listPasswordResetRequests(status) {
       const q = status ? `?status=${encodeURIComponent(status)}` : '';
       return http(`/users/password-reset-requests${q}`, opts());

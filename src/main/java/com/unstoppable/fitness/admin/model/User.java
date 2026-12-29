@@ -35,6 +35,10 @@ public class User {
     private Boolean isAccountNonExpired;
     @Column(name = "must_change_password")
     private Boolean mustChangePassword;
+    @Column(name = "image_key", length = 255)
+    private String imageKey;
+    @Column(name = "thumbnail_key", length = 255)
+    private String thumbnailKey;
     private long createdAt;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL,

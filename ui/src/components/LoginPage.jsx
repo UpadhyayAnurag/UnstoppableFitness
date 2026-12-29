@@ -147,8 +147,8 @@ export function LoginPage({ onAuthenticated, onToast }) {
         </motion.div>
 
         <div className="hero-footer">
-          <span>Spring Boot + JWT + PostgreSQL</span>
-          <span>v1.0 Staff Console</span>
+          {/*<span>Spring Boot + JWT + PostgreSQL</span>*/}
+          <span></span><span>v1.0 Staff Console</span>
         </div>
       </section>
 

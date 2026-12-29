@@ -1,4 +1,9 @@
 package com.unstoppable.fitness.admin.model.dto;
 
-public record RegistrationResponse(long timeCreated, String message) {
+import java.util.UUID;
+
+public record RegistrationResponse(long timeCreated, String message, UUID id) {
+    public RegistrationResponse(long timeCreated, String message) {
+        this(timeCreated, message, null);
+    }
 }

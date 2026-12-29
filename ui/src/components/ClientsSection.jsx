@@ -3,11 +3,14 @@ import { motion } from 'framer-motion';
 import { Ban, CheckCircle2, History, KeyRound, PauseCircle, Plus, Repeat, Search, UserPlus, Users } from 'lucide-react';
 import { roleMeta } from '../services/api';
 import { ClientDetailsModal } from './ClientDetailsModal';
+import { UserAvatar } from './UserAvatar';
 
 export function ClientsSection({
+  api,
   currentRole,
   currentUserId,
   users,
+  imageVersion = 0,
   onOpenCreateUser,
   onOpenHistory,
   onQuickActivate,
@@ -116,10 +119,25 @@ export function ClientsSection({
                   return (
                     <tr key={u.id} style={isEnabled ? undefined : { opacity: 0.72 }}>
                       <td>
-                        <button type="button" className="cell-primary name-link" onClick={() => setDetailsUser(u)}>
-                          {u.firstName} {u.lastName}
-                        </button>
-                        <span className="cell-sub">{u.email}</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                          <UserAvatar
+                            api={api}
+                            userId={u.id}
+                            firstName={u.firstName}
+                            lastName={u.lastName}
+                            hasImage={u.hasImage}
+                            variant="thumbnail"
+                            size={36}
+                            radius={9}
+                            refreshKey={imageVersion}
+                          />
+                          <div>
+                            <button type="button" className="cell-primary name-link" onClick={() => setDetailsUser(u)}>
+                              {u.firstName} {u.lastName}
+                            </button>
+                            <span className="cell-sub">{u.email}</span>
+                          </div>
+                        </div>
                       </td>
                       <td className="mono">{u.phone}</td>
                       <td>
@@ -201,7 +219,7 @@ export function ClientsSection({
         )}
       </motion.div>
 
-      <ClientDetailsModal user={detailsUser} onClose={() => setDetailsUser(null)} />
+      <ClientDetailsModal api={api} user={detailsUser} imageVersion={imageVersion} onClose={() => setDetailsUser(null)} />
     </div>
   );
 }

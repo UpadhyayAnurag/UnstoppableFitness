@@ -94,15 +94,15 @@ export function RoleOverview({
 
   const bannerCopy = {
     SUPER_ADMIN: {
-      title: `Command Center — Welcome, ${user.firstName}`,
+      title: `Command Center - Welcome, ${user.firstName}`,
       desc: 'Full platform governance: provision Admins, Ops, and Clients, configure plans and discounts, monitor overdue expirations, and audit payment logs.',
     },
     ADMIN: {
-      title: `Admin Operations — Welcome, ${user.firstName}`,
+      title: `Admin Operations - Welcome, ${user.firstName}`,
       desc: 'Create plans and seasonal discounts, onboard Ops staff and Clients, track late payments, and manage the 10-day overdue expiration queue.',
     },
     OPS: {
-      title: `Front-Desk Ops — Ready, ${user.firstName}`,
+      title: `Front-Desk Ops - Ready, ${user.firstName}`,
       desc: 'Quickly activate new client memberships, record renewals (repeat last plan or switch), and expire overdue subscriptions past the 10-day mark.',
     },
   }[role];
@@ -182,7 +182,7 @@ export function RoleOverview({
         <div className="card">
           <div className="card-header">
             <div>
-              <h3>Expirable Queue (10+ Days Overdue)</h3>
+              <h3>Expirable Queue (2+ Days Overdue)</h3>
               <p>Manual expiration guard — only eligible ACTIVE subscriptions appear here</p>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('subscriptions')}>

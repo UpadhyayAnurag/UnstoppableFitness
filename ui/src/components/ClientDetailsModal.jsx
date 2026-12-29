@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { Modal } from './Modal';
 import { roleMeta } from '../services/api';
@@ -11,7 +11,20 @@ const LABELS = {
   emergencyContact: 'Emergency Contact',
 };
 // Shown in the header or as the photo, or never meant for display
-const HIDDEN = ['id', 'firstName', 'lastName', 'role', 'photoUrl', 'password', 'passwordHash', 'token'];
+const HIDDEN = [
+  'id',
+  'firstName',
+  'lastName',
+  'role',
+  'photoUrl',
+  'hasImage',
+  'imageUrl',
+  'thumbnailUrl',
+  'mustChangePassword',
+  'password',
+  'passwordHash',
+  'token',
+];
 
 const toLabel = (key) => LABELS[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 
@@ -22,8 +35,46 @@ const toText = (value) => {
   return String(value);
 };
 
-function Photo({ src, name }) {
+function Photo({ api, user, name, refreshKey = 0 }) {
+  const [src, setSrc] = useState(null);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = null;
+    setFailed(false);
+
+    if (!user) {
+      setSrc(null);
+      return undefined;
+    }
+
+    if (user.hasImage && api) {
+      api
+        .fetchUserImageBlobUrl(user.id, 'image')
+        .then((url) => {
+          if (!active) {
+            if (url) URL.revokeObjectURL(url);
+            return;
+          }
+          objectUrl = url;
+          setSrc(url);
+        })
+        .catch(() => {
+          if (active) setSrc(null);
+        });
+    } else if (user.photoUrl) {
+      setSrc(user.photoUrl);
+    } else {
+      setSrc(null);
+    }
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [api, user, refreshKey]);
+
   return (
     <div className="client-photo">
       {src && !failed ? (
@@ -35,7 +86,7 @@ function Photo({ src, name }) {
   );
 }
 
-export function ClientDetailsModal({ user, onClose }) {
+export function ClientDetailsModal({ api, user, imageVersion = 0, onClose }) {
   if (!user) return <Modal open={false} onClose={onClose} />;
 
   const meta = roleMeta[user.role] || roleMeta.CLIENT;
@@ -49,7 +100,7 @@ export function ClientDetailsModal({ user, onClose }) {
   return (
     <Modal open onClose={onClose} title={user.role === 'CLIENT' ? 'Client Details' : 'User Details'}>
       <div className="client-head">
-        <Photo key={user.id} src={user.photoUrl} name={name} />
+        <Photo key={user.id} api={api} user={user} name={name} refreshKey={imageVersion} />
         <div>
           <h4>{name}</h4>
           <span className={`badge ${meta.badge}`}>{meta.label}</span>{' '}

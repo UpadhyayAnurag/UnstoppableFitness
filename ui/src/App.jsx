@@ -97,6 +97,9 @@ export function App() {
   const [planForm, setPlanForm] = useState({ name: '', description: '', price: '', durationMonths: '1' });
   const [discountForm, setDiscountForm] = useState({ effectivePrice: '', startDate: '', endDate: '' });
   const [userForm, setUserForm] = useState({ kind: 'client', email: '', password: '', firstName: '', lastName: '', phone: '', emergencyContact: '' });
+  const [userImageFile, setUserImageFile] = useState(null);
+  const [userImagePreview, setUserImagePreview] = useState(null);
+  const [imageVersion, setImageVersion] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   const toastId = useRef(0);
@@ -389,6 +392,35 @@ export function App() {
     }
   };
 
+  const resetCreateUserImage = useCallback(() => {
+    setUserImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setUserImageFile(null);
+  }, []);
+
+  const handleSelectUserImage = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const allowed = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!allowed.includes(file.type)) {
+      pushToast('error', 'Only JPEG and PNG images are supported.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      pushToast('error', 'Image must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setUserImagePreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+    setUserImageFile(file);
+  };
+
   const handleCreateUser = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -401,10 +433,21 @@ export function App() {
         phone: userForm.phone,
       };
       const payload = userForm.kind === 'client' ? { ...base, emergencyContact: userForm.emergencyContact } : base;
-      await api.createUser(userForm.kind, payload);
-      pushToast('success', `${userForm.kind.toUpperCase()} account created!`);
+      const created = await api.createUser(userForm.kind, payload);
+      if (userImageFile && created?.id) {
+        try {
+          await api.uploadUserImage(created.id, userImageFile);
+          setImageVersion((v) => v + 1);
+          pushToast('success', `${userForm.kind.toUpperCase()} account & photo created!`);
+        } catch (imgErr) {
+          pushToast('error', `Account created, but image upload failed: ${imgErr.message}`);
+        }
+      } else {
+        pushToast('success', `${userForm.kind.toUpperCase()} account created!`);
+      }
       setCreateUserOpen(false);
       setUserForm({ kind: 'client', email: '', password: '', firstName: '', lastName: '', phone: '', emergencyContact: '' });
+      resetCreateUserImage();
       await loadAll();
     } catch (err) {
       pushToast('error', err.message);
@@ -596,9 +639,11 @@ export function App() {
             )}
             {activeTab === 'users' && (
               <ClientsSection
+                api={api}
                 currentRole={session.user.role}
                 currentUserId={session.user.id}
                 users={users}
+                imageVersion={imageVersion}
                 onOpenCreateUser={() => setCreateUserOpen(true)}
                 onOpenHistory={openHistory}
                 onQuickActivate={(id) => {
@@ -1112,12 +1157,23 @@ export function App() {
       {/* Create User Modal */}
       <Modal
         open={createUserOpen}
-        onClose={() => setCreateUserOpen(false)}
+        onClose={() => {
+          setCreateUserOpen(false);
+          resetCreateUserImage();
+        }}
         title="Create Account"
         subtitle="Available account types depend on your role"
         footer={
           <>
-            <button className="btn btn-secondary" onClick={() => setCreateUserOpen(false)}>Cancel</button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => {
+                setCreateUserOpen(false);
+                resetCreateUserImage();
+              }}
+            >
+              Cancel
+            </button>
             <button className="btn btn-primary" form="userForm" type="submit" disabled={submitting}>
               {submitting ? 'Creating…' : 'Create User'}
             </button>
@@ -1125,6 +1181,58 @@ export function App() {
         }
       >
         <form id="userForm" onSubmit={handleCreateUser}>
+          <div className="field">
+            <label htmlFor="user-image">Profile Photo (optional · JPEG or PNG, max 5 MB)</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div
+                style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: 14,
+                  overflow: 'hidden',
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-subtle)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  flexShrink: 0,
+                  fontSize: 11,
+                  color: 'var(--ink-3)',
+                }}
+              >
+                {userImagePreview ? (
+                  <img
+                    src={userImagePreview}
+                    alt="Selected preview"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                ) : (
+                  'No photo'
+                )}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                <input
+                  id="user-image"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={handleSelectUserImage}
+                  style={{ fontSize: 13 }}
+                />
+                {userImageFile && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="cell-sub" style={{ margin: 0 }}>{userImageFile.name}</span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ padding: '2px 6px', fontSize: 11.5 }}
+                      onClick={resetCreateUserImage}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
           <div className="field">
             <label>Account Role</label>
             <select className="select" value={userForm.kind} onChange={(e) => setUserForm({ ...userForm, kind: e.target.value })}>

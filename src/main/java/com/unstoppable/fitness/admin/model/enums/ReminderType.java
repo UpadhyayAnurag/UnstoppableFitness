@@ -3,7 +3,7 @@ package com.unstoppable.fitness.admin.model.enums;
 /** daysFromExpiry: negative = before the end date, 0 = on it, positive = after it. */
 public enum ReminderType {
     BEFORE_2_DAYS(-2, "gym_expiry_before_2_days"),
-    ON_EXPIRY_DAY(0, "gym_expiry_today"),
+    ON_EXPIRY_DAY(0, "hello_world"),
     AFTER_2_DAYS(2, "gym_expiry_after_2_days");
 
     private final int daysFromExpiry;

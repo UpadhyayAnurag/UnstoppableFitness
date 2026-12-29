@@ -33,7 +33,7 @@ import java.util.UUID;
 public class SubscriptionService {
 
     /** A subscription may be expired once it is overdue by at least this many days. */
-    public static final int EXPIRE_AFTER_OVERDUE_DAYS = 4;
+    public static final int EXPIRE_AFTER_OVERDUE_DAYS = 2;
 
     /** Maximum number of days a membership may be paused/postponed in one pause request. */
     public static final int MAX_PAUSE_DAYS = 900;

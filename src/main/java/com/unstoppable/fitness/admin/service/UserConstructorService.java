@@ -56,7 +56,7 @@ public class UserConstructorService {
                 .phone(request.phone())
                 .isAccountNonExpired(true)
                 .isEnabled(true)
-                .mustChangePassword(true)
+                .mustChangePassword(null) // for now client don't require password change
                 .createdAt(System.currentTimeMillis())
                 .build();
 
