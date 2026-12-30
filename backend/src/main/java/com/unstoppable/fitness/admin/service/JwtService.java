@@ -42,7 +42,7 @@ public class JwtService {
                 .claims(claims)
                 .subject(userId)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + 1000*60*30))  // Expiration Time = 2 minutes from the time of generation
+                .expiration(new Date(System.currentTimeMillis() + 1000*60*60*6))  // Expiration Time = 6 hrs from generation
                 .signWith(getKey(), SignatureAlgorithm.HS256).compact();
     }
 
