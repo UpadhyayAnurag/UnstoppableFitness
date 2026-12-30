@@ -6,8 +6,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record StorageProperties(
         String provider,
         Local local,
+        Supabase supabase,
         Thumbnail thumbnail,
         long maxFileSizeBytes) {
+
+    public StorageProperties(String provider, Local local, Thumbnail thumbnail, long maxFileSizeBytes) {
+        this(provider, local, null, thumbnail, maxFileSizeBytes);
+    }
 
     public StorageProperties {
         if (provider == null || provider.isBlank()) {
@@ -15,6 +20,9 @@ public record StorageProperties(
         }
         if (local == null) {
             local = new Local("uploads");
+        }
+        if (supabase == null) {
+            supabase = new Supabase("", "", "Users_Image");
         }
         if (thumbnail == null) {
             thumbnail = new Thumbnail(240, 240, 0.85);
@@ -28,6 +36,18 @@ public record StorageProperties(
         public Local {
             if (rootDir == null || rootDir.isBlank()) {
                 rootDir = "uploads";
+            }
+        }
+    }
+
+    public record Supabase(String url, String serviceRoleKey, String bucket) {
+        public Supabase {
+            url = (url == null) ? "" : url.trim().replaceAll("/+$", "");
+            serviceRoleKey = (serviceRoleKey == null) ? "" : serviceRoleKey.trim();
+            if (bucket == null || bucket.isBlank()) {
+                bucket = "Users_Image";
+            } else {
+                bucket = bucket.trim();
             }
         }
     }
