@@ -10,10 +10,6 @@ public record StorageProperties(
         Thumbnail thumbnail,
         long maxFileSizeBytes) {
 
-    public StorageProperties(String provider, Local local, Thumbnail thumbnail, long maxFileSizeBytes) {
-        this(provider, local, null, thumbnail, maxFileSizeBytes);
-    }
-
     public StorageProperties {
         if (provider == null || provider.isBlank()) {
             provider = "local";

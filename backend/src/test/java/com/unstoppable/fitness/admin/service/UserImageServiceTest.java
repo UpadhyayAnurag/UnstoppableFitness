@@ -48,6 +48,7 @@ class UserImageServiceTest {
         StorageProperties props = new StorageProperties(
                 "local",
                 new StorageProperties.Local(tempDir.toString()),
+                null,
                 new StorageProperties.Thumbnail(240, 240, 0.85),
                 5L * 1024 * 1024
         );
