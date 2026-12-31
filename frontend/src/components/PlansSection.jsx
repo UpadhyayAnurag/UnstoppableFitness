@@ -7,7 +7,7 @@ export function PlansSection({ plans, canManage, onOpenCreate, onOpenDiscount, o
     <div>
       <div className="toolbar">
         <div>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Active Membership Plans</h3>
+          <h3 className="h-good" style={{ margin: 0, fontSize: 16 }}>Active Membership Plans</h3>
           <p className="cell-sub">
             {canManage
               ? 'Create plans, schedule discounts, or retire plans without losing history.'

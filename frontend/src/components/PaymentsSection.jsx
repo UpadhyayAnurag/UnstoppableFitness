@@ -76,7 +76,7 @@ export function PaymentsSection({
       <motion.div className="card" style={{ overflow: 'visible', position: 'relative', zIndex: 2 }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <div className="card-header">
           <div>
-            <h3>Client Payment History (by clientId = userId)</h3>
+            <h3 className="h-good">Client Payment History (by clientId = userId)</h3>
             <p>Full immutable payment audit trail stored per client</p>
           </div>
           <div className="search-box">
@@ -179,7 +179,7 @@ export function PaymentsSection({
       <motion.div className="card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
         <div className="card-header">
           <div>
-            <h3>Late Payments Report</h3>
+            <h3 className="h-alert">Late Payments Report</h3>
             <p>Payments settled after their due date</p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>

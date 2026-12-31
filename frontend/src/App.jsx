@@ -32,21 +32,21 @@ const TAB_KEY = 'pulsegym_tab';
 
 function loadStoredSession() {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed?.token || !parsed?.user) {
-      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
       return null;
     }
     if (typeof parsed.expiresAt === 'number' && parsed.expiresAt <= Date.now()) {
-      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(TAB_KEY);
       return null;
     }
     return parsed;
   } catch {
-    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
     return null;
   }
 }
@@ -112,9 +112,9 @@ export function App() {
   useEffect(() => {
     try {
       if (session) {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       } else {
-        sessionStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(SESSION_KEY);
       }
     } catch {
       // ignore storage errors
@@ -135,7 +135,7 @@ export function App() {
 
   const handleLogout = useCallback((reason) => {
     try {
-      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(TAB_KEY);
     } catch {
       // ignore storage errors
@@ -1464,7 +1464,7 @@ export function App() {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
             <div>
-              <h4 style={{ margin: '0 0 10px', fontSize: 13.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-3)' }}>
+              <h4 className="h-good" style={{ margin: '0 0 10px', fontSize: 13.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-3)' }}>
                 Subscriptions ({historyData.subs.length})
               </h4>
               {historyData.subs.length === 0 ? (
@@ -1505,7 +1505,7 @@ export function App() {
             </div>
 
             <div>
-              <h4 style={{ margin: '0 0 10px', fontSize: 13.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-3)' }}>
+              <h4 className="h-good" style={{ margin: '0 0 10px', fontSize: 13.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--ink-3)' }}>
                 Payments ({historyData.payments.length})
               </h4>
               {historyData.payments.length === 0 ? (

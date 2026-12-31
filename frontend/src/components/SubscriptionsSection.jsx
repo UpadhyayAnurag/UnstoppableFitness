@@ -41,7 +41,7 @@ export function SubscriptionsSection({
       >
         <div className="card-header">
           <div>
-            <h3>Paused Subscriptions</h3>
+            <h3 className="h-warn">Paused Subscriptions</h3>
             <p>Active memberships temporarily on hold — they auto-resume on their scheduled date</p>
           </div>
           <span className={`badge ${paused.length > 0 ? 'badge-paused' : 'badge-muted'}`}>
@@ -108,7 +108,7 @@ export function SubscriptionsSection({
       >
         <div className="card-header">
           <div>
-            <h3>Expirable Subscriptions (2+ Days Overdue)</h3>
+            <h3 className="h-alert">Expirable Subscriptions (2+ Days Overdue)</h3>
             <p>Subscriptions strictly eligible for manual expiration right now</p>
           </div>
           <span className={`badge ${expirable.length > 0 ? 'badge-overdue' : 'badge-active'}`}>

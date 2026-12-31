@@ -21,7 +21,7 @@ export function PasswordResetsSection({ requests = [], onOpenResolve, onReject }
     >
       <div className="card-header">
         <div>
-          <h3>Password Reset Requests</h3>
+          <h3 className="h-warn">Password Reset Requests</h3>
           <p>Approve forgot-password requests by setting a temporary password. Users must change it on next login.</p>
         </div>
         <span className={`badge ${pendingCount > 0 ? 'badge-warn' : 'badge-active'}`}>

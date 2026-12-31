@@ -31,7 +31,7 @@ function ReminderTimelineCard() {
     <div className="card">
       <div className="card-header">
         <div>
-          <h3>Automated WhatsApp Cadence</h3>
+          <h3 className="h-good">Automated WhatsApp Cadence</h3>
           <p>Sent to client &amp; every Admin (deduplicated via notification log)</p>
         </div>
         <span className="badge badge-active">
@@ -182,7 +182,7 @@ export function RoleOverview({
         <div className="card">
           <div className="card-header">
             <div>
-              <h3>Expirable Queue (2+ Days Overdue)</h3>
+              <h3 className="h-alert">Expirable Queue (2+ Days Overdue)</h3>
               <p>Manual expiration guard — only eligible ACTIVE subscriptions appear here</p>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('subscriptions')}>
@@ -237,7 +237,7 @@ export function RoleOverview({
         <motion.div variants={item} className="card" style={{ marginTop: 18 }}>
           <div className="card-header">
             <div>
-              <h3>Recent Late Payments</h3>
+              <h3 className="h-alert">Recent Late Payments</h3>
               <p>Payments settled after their due date</p>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
