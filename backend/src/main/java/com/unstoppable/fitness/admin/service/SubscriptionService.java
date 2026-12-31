@@ -57,7 +57,11 @@ public class SubscriptionService {
         Plan plan = activePlan(req.planId());
 
         LocalDate today = today();
-        Subscription s = startPeriod(client, plan, today, today, SubscriptionStatus.ACTIVE, req.payment(), actor);
+        LocalDate start = (req.startDate() != null) ? req.startDate() : today;
+        if (start.isAfter(today)) {
+            throw new BusinessException("Subscription start date cannot be in the future.");
+        }
+        Subscription s = startPeriod(client, plan, start, start, start, SubscriptionStatus.ACTIVE, req.payment(), actor);
         return SubscriptionResponse.from(s, today);
     }
 
@@ -99,7 +103,7 @@ public class SubscriptionService {
             last.setStatus(SubscriptionStatus.RENEWED);
         }
 
-        Subscription s = startPeriod(last.getClient(), plan, start, dueDate, newStatus, req.payment(), actor);
+        Subscription s = startPeriod(last.getClient(), plan, start, dueDate, today, newStatus, req.payment(), actor);
         return SubscriptionResponse.from(s, today);
     }
 
@@ -226,7 +230,7 @@ public class SubscriptionService {
 
     /** Creates a new paid period plus its payment row in the caller's transaction. */
     private Subscription startPeriod(ClientProfile client, Plan plan, LocalDate start, LocalDate dueDate,
-                                     SubscriptionStatus status, PaymentDetails pay, User actor) {
+                                     LocalDate paidOn, SubscriptionStatus status, PaymentDetails pay, User actor) {
         Subscription s = new Subscription();
         s.setClient(client);
         s.setPlan(plan);
@@ -240,7 +244,7 @@ public class SubscriptionService {
         p.setSubscription(s);
         p.setAmount(plan.priceOn(start));          // discount applied here, then frozen on the row
         p.setDueDate(dueDate);
-        p.setPaidOn(today());
+        p.setPaidOn(paidOn);
         p.setStatus(PaymentStatus.PAID);
         p.setMethod(pay.method());
         p.setTransactionRef(pay.reference());

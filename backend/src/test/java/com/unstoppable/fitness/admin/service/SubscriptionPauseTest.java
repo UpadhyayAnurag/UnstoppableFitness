@@ -162,7 +162,7 @@ class SubscriptionPauseTest {
         when(subscriptions.existsByClientIdAndStatus(clientId, SubscriptionStatus.ACTIVE)).thenReturn(false);
         when(subscriptions.existsByClientIdAndStatus(clientId, SubscriptionStatus.PAUSED)).thenReturn(true);
 
-        ActivateRequest req = new ActivateRequest(clientId, UUID.randomUUID(), new PaymentDetails(PaymentMethod.UPI, "ref"));
+        ActivateRequest req = new ActivateRequest(clientId, UUID.randomUUID(), null, new PaymentDetails(PaymentMethod.UPI, "ref"));
         assertThatThrownBy(() -> service.activate(req, User.builder().build()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("paused");

@@ -20,6 +20,14 @@ const addDaysISO = (isoDate, days) => {
   dt.setUTCDate(dt.getUTCDate() + days);
   return dt.toISOString().slice(0, 10);
 };
+const addMonthsISO = (isoDate, months) => {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + months, d));
+  if (dt.getUTCDate() !== d) {
+    dt.setUTCDate(0);
+  }
+  return dt.toISOString().slice(0, 10);
+};
 const MAX_PAUSE_DAYS = 900;
 const daysAgoISO = (n) => {
   const d = new Date();
@@ -90,7 +98,7 @@ export function App() {
   const [historyData, setHistoryData] = useState({ subs: [], payments: [], loading: false });
 
   // Form states
-  const [activateForm, setActivateForm] = useState({ clientId: '', planId: '', method: 'UPI', reference: '' });
+  const [activateForm, setActivateForm] = useState({ clientId: '', planId: '', startDate: todayISO(), method: 'UPI', reference: '' });
   const [renewForm, setRenewForm] = useState({ clientId: '', mode: 'repeat', planId: '', method: 'CASH', reference: '' });
   const [pauseForm, setPauseForm] = useState({ clientId: '', days: '7', locked: false });
   const [pauseSubInfo, setPauseSubInfo] = useState({ loading: false, sub: null, error: '' });
@@ -220,11 +228,12 @@ export function App() {
       await api.activateSubscription({
         clientId: activateForm.clientId,
         planId: activateForm.planId,
+        startDate: activateForm.startDate || null,
         payment: { method: activateForm.method, reference: activateForm.reference || activateForm.method },
       });
       pushToast('success', 'Subscription activated & payment recorded!');
       setActivateOpen(false);
-      setActivateForm({ clientId: '', planId: '', method: 'UPI', reference: '' });
+      setActivateForm({ clientId: '', planId: '', startDate: todayISO(), method: 'UPI', reference: '' });
       await loadAll();
     } catch (err) {
       pushToast('error', err.message);
@@ -704,7 +713,7 @@ export function App() {
         open={activateOpen}
         onClose={() => setActivateOpen(false)}
         title="Activate Subscription"
-        subtitle="Starts today and records a PAID payment linked to client_id"
+        subtitle="Select a start date (today or past) and record a PAID payment"
         footer={
           <>
             <button className="btn btn-secondary" onClick={() => setActivateOpen(false)}>Cancel</button>
@@ -729,20 +738,62 @@ export function App() {
               ))}
             </select>
           </div>
-          <div className="field">
-            <label>Plan</label>
-            <select
-              className="select"
-              required
-              value={activateForm.planId}
-              onChange={(e) => setActivateForm({ ...activateForm, planId: e.target.value })}
-            >
-              <option value="">Select plan…</option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>{p.name} — {formatMoney(p.effectivePrice)} ({p.durationMonths} mo)</option>
-              ))}
-            </select>
+          <div className="form-row">
+            <div className="field">
+              <label>Plan</label>
+              <select
+                className="select"
+                required
+                value={activateForm.planId}
+                onChange={(e) => setActivateForm({ ...activateForm, planId: e.target.value })}
+              >
+                <option value="">Select plan…</option>
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} — {formatMoney(p.effectivePrice)} ({p.durationMonths} mo)</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="activate-start-date">Subscription Start Date</label>
+              <input
+                id="activate-start-date"
+                className="input"
+                type="date"
+                required
+                max={todayISO()}
+                value={activateForm.startDate}
+                onChange={(e) => setActivateForm({ ...activateForm, startDate: e.target.value })}
+              />
+            </div>
           </div>
+          {(() => {
+            const selectedPlan = plans.find((p) => p.id === activateForm.planId);
+            if (!selectedPlan || !activateForm.startDate) return null;
+            const endDate = addMonthsISO(activateForm.startDate, selectedPlan.durationMonths);
+            const isPastEnd = endDate < todayISO();
+            return (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '10px 13px',
+                  borderRadius: 11,
+                  background: isPastEnd ? 'var(--warning-soft)' : 'var(--surface-subtle)',
+                  border: `1px solid ${isPastEnd ? '#fde68a' : 'var(--border)'}`,
+                  fontSize: 12.5,
+                  marginBottom: 14,
+                }}
+              >
+                <span>
+                  Period: <strong>{activateForm.startDate} → {endDate}</strong>
+                </span>
+                <span className={`badge ${isPastEnd ? 'badge-overdue' : 'badge-active'}`}>
+                  {isPastEnd ? 'Overdue on activation' : 'Current'}
+                </span>
+              </div>
+            );
+          })()}
           <div className="form-row">
             <div className="field">
               <label>Payment Method</label>

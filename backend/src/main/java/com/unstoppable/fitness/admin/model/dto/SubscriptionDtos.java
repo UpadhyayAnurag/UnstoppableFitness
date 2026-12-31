@@ -19,10 +19,11 @@ public final class SubscriptionDtos {
     private SubscriptionDtos() {
     }
 
-    /** Start a client on a plan and record their first payment. */
+    /** Start a client on a plan and record their first payment. {@code startDate} defaults to today when omitted. */
     public record ActivateRequest(
             @NotNull UUID clientId,
             @NotNull UUID planId,
+            LocalDate startDate,
             @NotNull @Valid PaymentDetails payment) {
     }
 
